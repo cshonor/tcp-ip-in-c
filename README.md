@@ -63,6 +63,6 @@ Step 1 先打地基：协议栈里到处是图结构（路由表、连接跟踪�
 
 ## 环境
 
-- 开发机：Windows（本仓在 `D:\repos\tcp-ip-in-c`，LLVM clang 22 + llvm-ar）+ macOS `cdev`（clang 23.1.0）
-- 运行/对测：Raspberry Pi 5（aarch64, Debian 13）经 TUN/TAP
+- 开发机：Linux（Ubuntu 24.04，gcc 13 / clang 18 + ar）
+- 运行/对测：Linux 本机 / Raspberry Pi 5（aarch64, Debian 13）经 TUN/TAP
 - 抓包验证：wireshark，Step 2 起每步附抓包截图/字段对照表

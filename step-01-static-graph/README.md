@@ -25,13 +25,14 @@ Makefile           打静态库 + 跑测试
 ## 构建与测试
 
 ```bash
-make            # 产出 build/libgraph.a（Windows 用 llvm-ar，Mac/Pi 用 ar）
+make            # 产出 build/libgraph.a（cc + ar，Linux 原生工具链）
 make test       # 编译并运行冒烟测试
 ```
 
-Windows 上 clang + llvm-ar 已实测可行（注意两点坑：`CC ?=` 会被 make 内置
-默认值 `cc` 顶住，要用 `=`；clang 的 MSVC 驱动模式下 `-lgraph` 会去找
-`graph.lib`，直接给 `.a` 文件路径链接即可）。
+本目录按 Linux 环境构建（gcc/clang + ar 均可，`make CC=clang` 可切换）。
+历史 Windows 笔记（clang + llvm-ar）：`CC ?=` 会被 make 内置默认值 `cc`
+顶住，要用 `=`；clang 的 MSVC 驱动模式下 `-lgraph` 会去找 `graph.lib`，
+需直接给 `.a` 文件路径链接。
 
 ## 链接进后续 Step
 
