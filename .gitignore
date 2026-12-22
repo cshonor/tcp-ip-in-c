@@ -1,0 +1,11 @@
+# 构建产物
+*.o
+*.elf
+*.bin
+*.map
+*.su
+build/
+
+# 编辑器/系统
+.vscode/
+.DS_Store
