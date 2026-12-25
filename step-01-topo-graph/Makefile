@@ -1,13 +1,13 @@
-# Step 1: 静态图库（libgraph.a）—— Linux 版
+# Step 1: 网络拓扑图（libtopo.a）—— Linux 版
 # 命令行可覆盖（make CC=clang）；不用 ?= —— make 内置默认值会让 ?= 失效
 CC      = cc
 AR      = ar
 CFLAGS  = -Wall -Wextra -Werror -std=c11 -O2 -Iinclude
 
 BUILD   := build
-LIB     := $(BUILD)/libgraph.a
+LIB     := $(BUILD)/libtopo.a
 OBJ     := $(BUILD)/graph.o
-TEST    := $(BUILD)/test_graph
+TEST    := $(BUILD)/testapp
 
 all: $(LIB)
 
@@ -20,11 +20,10 @@ $(OBJ): src/graph.c include/graph.h | $(BUILD)
 $(LIB): $(OBJ)
 	$(AR) rcs $@ $^
 
-# 测试：链接一个可执行文件跑 BFS/DFS
 test: $(TEST)
 	./$(TEST)
 
-$(TEST): tests/test_graph.c $(LIB)
+$(TEST): tests/testapp.c $(LIB)
 	$(CC) $(CFLAGS) $< $(LIB) -o $@
 
 clean:

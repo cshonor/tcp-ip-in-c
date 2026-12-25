@@ -21,15 +21,16 @@ HFT 的延迟战争最后都打到协议栈上：内核协议栈的一次 `send(
 
 | Step | 内容 | 产出 | 验收 |
 |---|---|---|---|
-| 1 | [静态图库](step-01-static-graph/) | `libgraph.a` 静态库 | 邻接表建图、BFS/DFS 遍历测试通过 |
+| 1 | [网络拓扑图](step-01-topo-graph/) | `libtopo.a` 静态库 | node/interface/link 三路由器三角拓扑建模与遍历测试通过 |
 | 2 | Ethernet + ARP | 帧解析 + ARP 应答 | 局域网主机能查到我们的 MAC |
 | 3 | IPv4 + ICMP | IP 层 + ping 应答 | `ping` 我们实现的地址能通 |
 | 4 | UDP | 数据报收发 | wireshark 抓包字段无异常 |
 | 5 | TCP | 状态机 + 可靠传输 | 与 Linux 原生栈握手/挥手成功，netem 丢包下重传正确 |
 
 Step 1 先打地基：协议栈里到处是图结构（路由表、连接跟踪、拓扑），
-先把图这个数据结构做成**静态库**（`.a`），后面的 Step 直接链接复用，
-不重复造轮子。每个 Step 一个目录，自带 Makefile 和测试。
+先把网络拓扑建模成**静态库**（`.a`）——`node_t` 路由器、
+`interface_t` 接口、`link_t` 链路，后面的 Step 直接在拓扑上挂
+ARP 缓存、路由表。每个 Step 一个目录，自带 Makefile 和测试。
 
 ## 实现形态（Step 2 起）
 
