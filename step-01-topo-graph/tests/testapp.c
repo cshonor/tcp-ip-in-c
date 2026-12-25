@@ -19,13 +19,17 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * check —— 打印并累计一条断言结果
+ * @return : 0 = 通过，1 = 失败（供 fails 计数器累加）
+ */
 static int check(const char *name, int cond)
 {
     printf("  [%s] %s\n", cond ? "PASS" : "FAIL", name);
     return cond ? 0 : 1;
 }
 
-/* 在节点上按名字找接口 */
+/* find_intf —— 在节点上按接口名线性查找槽位，找不到返回 NULL */
 static interface_t *find_intf(const node_t *n, const char *if_name)
 {
     for (int i = 0; i < n->intf_count; i++)
@@ -34,6 +38,12 @@ static interface_t *find_intf(const node_t *n, const char *if_name)
     return NULL;
 }
 
+/*
+ * build_first_topology —— 按课程截图建最小三路由器三角拓扑
+ *
+ * 三条链路 cost 全取 1（跳数最简情形）；节点入图顺序即 nodes[] 下标
+ * 顺序（R0=0, R1=1, R2=2），main 里的断言依赖这一点。
+ */
 static graph_t *build_first_topology(void)
 {
     graph_t *topo = create_new_graph("Minimal 3-Router Triangle");

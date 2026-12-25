@@ -163,11 +163,11 @@ node_t      *get_nbr_node(const interface_t *intf);
 /*
  * dump_graph —— 向 stdout 打印整张拓扑
  *
- * 格式示例：
- *   Topology: minimal-triangle
- *   Node R0:
- *     eth0/0 --(cost 1)--> eth0/1 @ R1
- *     eth0/5 --(cost 1)--> eth0/4 @ R2
+ * 格式示例（与实际输出一致）：
+ *   Topology Name: Minimal 3-Router Triangle
+ *   Node R0
+ *     Local Interface eth0/0 --> Nbr Node R1, Remote Intf eth0/1, cost = 1
+ *     Local Interface eth0/4 --> Nbr Node R2, Remote Intf eth0/5, cost = 1
  */
 void dump_graph(const graph_t *topo);
 
