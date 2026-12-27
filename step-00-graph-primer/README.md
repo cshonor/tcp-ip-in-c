@@ -20,7 +20,7 @@
 
 | # | 笔记 | 一句话内容 |
 |---|---|---|
-| 04 | [图 1：路由 = 带权有向图上的最短路](04-routing.md) | OSPF=Dijkstra、RIP=分布式 Bellman-Ford（count-to-infinity）、BGP=路径向量 |
+| 04 | [图 1：路由 = 带权有向图上的最短路](04-routing.md) | Dijkstra 逐步推演（含负权反例）与 Bellman-Ford 全轮松弛（含 V−1 轮证明、负环检测）；OSPF/RIP/BGP 对位 |
 | 05 | [图 2：TCP 状态机 = 一张 11 个顶点的有向图](05-tcp-state-machine.md) | 全量转移表；TIME_WAIT 2MSL 的双重必然；按顶点 debug 的方法论 |
 | 06 | [图 3：STP = 在连通图上砍边砍出一棵树](06-stp.md) | 四步选举；砍边≠删边，分时复用解"冗余 vs 无环" |
 | 07 | [图 4：ARP = 图上的广播查询](07-arp.md) | 泛洪=BFS；缓存=带 TTL 的边；ARP 欺骗=插入假边 |
