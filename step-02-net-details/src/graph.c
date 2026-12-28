@@ -72,6 +72,43 @@ node_t *create_graph_node(graph_t *topo, const char *node_name)
 }
 
 /*
+ * auto_assign_mac —— 链路创建时给接口"烧录"MAC
+ *
+ * 真实网卡的 MAC 出厂烧死，不用谁去配；模拟器里每搭一张拓扑
+ * 就手动配 6 字节 MAC 纯属苦役，所以链路创建时自动生成——
+ * 这就是我们的"出厂烧录"。
+ *
+ * 生成规则：
+ *   首字节 0x02——IEEE 802 的 locally administered 位（U/L=1）
+ *   置位，明说"这是本地分配的模拟地址，不是任何真实厂商的 OUI"；
+ *   其余 5 字节取 FNV-1a("节点名/接口名") 的散列——同一拓扑同一
+ *   接口每次构建结果一致（测试可复现、dump 可比对），不同接口
+ *   几乎不撞。
+ * intf_set_mac() 仍可覆盖（相当于"换了一张网卡"）。
+ */
+static void auto_assign_mac(interface_t *intf)
+{
+    char key[NODE_NAME_SIZE + IF_NAME_SIZE + 2];
+    snprintf(key, sizeof key, "%s/%s",
+             intf->att_node->node_name, intf->if_name);
+
+    uint32_t h = 2166136261u;                 /* FNV-1a offset basis */
+    for (const char *p = key; *p; p++) {
+        h ^= (unsigned char)*p;
+        h *= 16777619u;                       /* FNV prime */
+    }
+
+    unsigned char *mac = intf->intf_net_props.mac_addr;
+    mac[0] = 0x02;                            /* U/L=1：本地管理地址 */
+    mac[1] = 0x00;
+    mac[2] = 0x5E;
+    mac[3] = (unsigned char)(h >> 16);
+    mac[4] = (unsigned char)(h >> 8);
+    mac[5] = (unsigned char)h;
+    intf->intf_net_props.is_mac_set = true;
+}
+
+/*
  * create_graph_link —— 在 node1 与 node2 之间连一根网线
  *
  * 接线四步（顺序无关，但必须全做）：
@@ -79,6 +116,8 @@ node_t *create_graph_node(graph_t *topo, const char *node_name)
  *   2. 给两端接口命名，att_node 回指各自节点，link 指回自身；
  *   3. 记录 cost；
  *   4. 两端各占节点一个接口槽位。
+ * 附赠一步：两端接口自动"烧录"MAC（auto_assign_mac），
+ * 模拟网卡出厂；不想要可用 intf_set_mac 覆盖。
  *
  * 失败路径：节点为 NULL 或任一节点槽位已满；此时不产生任何分配，
  * 调用方无需清理。成功后接口生命周期归 link 所有，禁止单独 free。
@@ -110,6 +149,10 @@ link_t *create_graph_link(node_t *node1, node_t *node2,
 
     node1->intf[node1->intf_count++] = &l->intf1;
     node2->intf[node2->intf_count++] = &l->intf2;
+
+    /* att_node 就位后（生成要用节点名），两端"烧录"MAC */
+    auto_assign_mac(&l->intf1);
+    auto_assign_mac(&l->intf2);
     return l;
 }
 

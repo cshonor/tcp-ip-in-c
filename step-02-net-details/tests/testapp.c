@@ -20,10 +20,15 @@
  * 验收（对应 step-02 README 验收计划）：
  *   1. 三个回环 + 六个接口地址配齐，dump 输出含 Loopback/MAC/IP；
  *   2. 未配置时查询 API 返回 false，dump 显示 unassigned（不打印 0.0.0.0）；
+ *      例外：MAC 在链路创建时自动"烧录"（0x02 本地管理位 + FNV 散列，
+ *      模拟网卡出厂），可用 intf_set_mac 覆盖、intf_unset_mac 拔除；
  *   3. ip_network_addr / ip_broadcast_addr 位运算结果对拍；
  *   4. intf_same_subnet 同链路 true、跨链路 false；
  *   5. 网段冲突时 intf_set_ip 拒绝且不破坏原配置；
- *   6. 非法地址串（越界段/缺段/坏 MAC）一律解析失败。
+ *   6. 非法地址串（越界段/缺段/坏 MAC）一律解析失败；
+ *   7. 按名字寻址接口（node_get_intf_by_name）；
+ *   8. GET 快捷宏与 getter 读到同一份字段；
+ *   9. unset 系列：回到未配置态、互不影响、重复调安全。
  */
 #include "graph.h"
 #include <stdio.h>
@@ -115,7 +120,7 @@ int main(void)
     interface_t *e01 = find_intf(R1, "eth0/1");
     interface_t *e02 = find_intf(R1, "eth0/2");
 
-    /* ---- 验收 2a：未配置态——查询返回 false，dump 明说没配 ---- */
+    /* ---- 验收 2a：未配置态——IP/回环没配，MAC 已自动烧录 ---- */
     puts("unconfigured state:");
     uint32_t tmp_ip;
     unsigned char tmp_mac[MAC_ADDR_LEN];
@@ -123,9 +128,23 @@ int main(void)
                    !node_get_loopback_addr(R0, &tmp_ip));
     fails += check("unset ip -> get returns false",
                    !intf_get_ip(e00, &tmp_ip, NULL));
-    fails += check("unset mac -> get returns false",
-                   !intf_get_mac(e00, tmp_mac));
-    puts("dump before config (expect unset / unassigned):");
+    /* MAC 由 create_graph_link 自动"烧录"（模拟网卡出厂） */
+    fails += check("auto mac assigned at link creation",
+                   intf_get_mac(e00, tmp_mac));
+    fails += check("auto mac is locally administered (02:...)",
+                   tmp_mac[0] == 0x02);
+    /* 六个接口的自动 MAC 必须互不相同 */
+    unsigned char macs[6][MAC_ADDR_LEN];
+    int idx = 0;
+    for (int ni = 0; ni < topo->node_count; ni++)
+        for (int ii = 0; ii < topo->nodes[ni]->intf_count; ii++)
+            intf_get_mac(topo->nodes[ni]->intf[ii], macs[idx++]);
+    int dup = 0;
+    for (int i = 0; i < idx && !dup; i++)
+        for (int j = i + 1; j < idx && !dup; j++)
+            dup = (memcmp(macs[i], macs[j], MAC_ADDR_LEN) == 0);
+    fails += check("auto macs are pairwise distinct", !dup);
+    puts("dump before config (expect auto MAC, unassigned IP):");
     dump_graph(topo);
 
     /* ---- 验收 1：配齐三个回环 + 六个接口地址 ---- */
