@@ -168,6 +168,20 @@ interface_t *intf_remote_end(const interface_t *intf);
  */
 node_t      *get_nbr_node(const interface_t *intf);
 
+/*
+ * node_get_intf_by_name —— 在节点上按接口名查接口
+ *
+ * 线性扫 intf[] 槽位。有了它，"给 R0 的 eth0/0 配地址"可以写成
+ *   intf_set_ip(node_get_intf_by_name(R0, "eth0/0"), "10.1.1.1", 24);
+ * ——(node, if_name) 寻址与直接传 interface_t* 两种风格自由组合，
+ * 不需要再为每个 setter 复制一份按名字寻址的变体。
+ *
+ * @node    : 目标节点
+ * @if_name : 接口名（如 "eth0/0"）
+ * @return  : 命中的接口指针；槽位空或名字不存在返回 NULL
+ */
+interface_t *node_get_intf_by_name(const node_t *node, const char *if_name);
+
 /* ------------------------- 网络属性：配置（建图期） --------------------- */
 
 /*
@@ -197,6 +211,18 @@ bool intf_set_mac(interface_t *intf, const char *mac);
  *             同网段，否则链路三层不可达）——此时向 stderr 打印告警。
  */
 bool intf_set_ip(interface_t *intf, const char *ip, unsigned char mask);
+
+/*
+ * unset 系列 —— 撤销配置，回到"未配置"态
+ *
+ * 只清标志位（字段值保留但从此无意义），是 set 的逆操作。
+ * 用途：把接口从三层口降回纯二层口（unset IP 留 MAC）、
+ * 重配前清场、模拟"网线那头的设备换了一张没配地址的网卡"。
+ * 对已未配置的属性调用是安全的空操作。
+ */
+void node_unset_loopback_addr(node_t *node);
+void intf_unset_mac(interface_t *intf);
+void intf_unset_ip(interface_t *intf);
 
 /* ------------------------- 网络属性：查询（协议代码用） ----------------- */
 

@@ -204,6 +204,32 @@ bool intf_set_ip(interface_t *intf, const char *ip, unsigned char mask)
     return true;
 }
 
+/* --------------------------- 撤销配置（unset） ------------------------- */
+
+/*
+ * unset 只清标志位、不动字段值——字段从此"无意义"而不是"归零"，
+ * 语义和 init 区分开：init 是"从未配置过"，unset 是"配置被撤销了"。
+ * 对调用方可见的行为完全一致（getter 一律返回 false），
+ * 但保留旧值让重配同类地址时少一次解析（直接复用字段也行）。
+ */
+void node_unset_loopback_addr(node_t *node)
+{
+    if (node)
+        node->node_net_props.is_lb_addr_set = false;
+}
+
+void intf_unset_mac(interface_t *intf)
+{
+    if (intf)
+        intf->intf_net_props.is_mac_set = false;
+}
+
+void intf_unset_ip(interface_t *intf)
+{
+    if (intf)
+        intf->intf_net_props.is_ipaddr_set = false;
+}
+
 /* --------------------------- 查询 API（协议代码用） -------------------- */
 
 /*

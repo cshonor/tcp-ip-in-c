@@ -139,6 +139,22 @@ node_t *get_nbr_node(const interface_t *intf)
 }
 
 /*
+ * node_get_intf_by_name —— 按名字线性扫槽位
+ *
+ * 槽位数上限 MAX_INTF_PER_NODE（10），线性扫足够；
+ * 接口更多时才值得换哈希表。
+ */
+interface_t *node_get_intf_by_name(const node_t *node, const char *if_name)
+{
+    if (!node || !if_name)
+        return NULL;
+    for (int i = 0; i < node->intf_count; i++)
+        if (strcmp(node->intf[i]->if_name, if_name) == 0)
+            return node->intf[i];
+    return NULL;
+}
+
+/*
  * destroy_graph —— 销毁整张拓扑
  *
  * 关键判断 `intf == &intf->link->intf1`：一条 link 被两端节点的

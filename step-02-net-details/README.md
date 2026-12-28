@@ -106,6 +106,22 @@ uint32_t ip_broadcast_addr(uint32_t ip, char mask);          /* 定向广播地�
 
 /* ---- 同网段判定（ARP/路由的前置问题） ---- */
 bool intf_same_subnet(const interface_t *a, const interface_t *b);
+
+/* ---- 撤销配置（set 的逆操作，只清标志位） ---- */
+void node_unset_loopback_addr(node_t *node);
+void intf_unset_mac(interface_t *intf);
+void intf_unset_ip(interface_t *intf);     /* 三层口降回纯二层口 */
+
+/* ---- 按名字寻址接口：(node, if_name) 风格与直接传指针自由组合 ---- */
+interface_t *node_get_intf_by_name(const node_t *node, const char *if_name);
+
+/* ---- GET 快捷宏（raw access，net.h） ----
+ * 直接展开成字段访问，不做 is_set 检查——只给"已确认配置态"的
+ * 热路径用（发包时填帧头）；配置态未知一律走 getter。 */
+INTF_MAC(intf)      /* → mac_addr 数组 */
+INTF_IP(intf)       /* → ip_addr 值 */
+INTF_MASK(intf)     /* → 前缀长度 */
+NODE_LB_ADDR(node)  /* → 回环地址值 */
 ```
 
 地址字符串解析（`"122.1.1.1"` → `uint32_t`）**这一步自己写**，

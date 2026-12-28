@@ -39,13 +39,10 @@ static int check(const char *name, int cond)
     return cond ? 0 : 1;
 }
 
-/* find_intf —— 在节点上按接口名线性查找槽位，找不到返回 NULL */
+/* find_intf —— 库函数 node_get_intf_by_name 的本地别名（少打几个字） */
 static interface_t *find_intf(const node_t *n, const char *if_name)
 {
-    for (int i = 0; i < n->intf_count; i++)
-        if (strcmp(n->intf[i]->if_name, if_name) == 0)
-            return n->intf[i];
-    return NULL;
+    return node_get_intf_by_name(n, if_name);
 }
 
 /*
@@ -192,6 +189,38 @@ int main(void)
     fails += check("mac 00:11:22:33:44:gg rejected (bad hex)",
                    !intf_set_mac(e00, "00:11:22:33:44:gg"));
     fails += expect_ip("eth0/0 still 10.1.1.1/24", e00, "10.1.1.1", 24);
+
+    /* ---- 验收 7：按名字寻址接口（node_get_intf_by_name） ---- */
+    puts("lookup by name:");
+    fails += check("node_get_intf_by_name(R0, eth0/4) hits",
+                   node_get_intf_by_name(R0, "eth0/4") != NULL);
+    fails += check("node_get_intf_by_name(R0, eth9/9) misses",
+                   node_get_intf_by_name(R0, "eth9/9") == NULL);
+
+    /* ---- 验收 8：GET 快捷宏与 getter 读到同一份字段 ---- */
+    puts("raw-access macros:");
+    fails += check("INTF_IP(e00) == 10.1.1.1",
+                   INTF_IP(e00) == 0x0A010101u);
+    fails += check("INTF_MASK(e00) == 24", INTF_MASK(e00) == 24);
+    fails += check("INTF_MAC(e00)[5] == 0x50", INTF_MAC(e00)[5] == 0x50);
+    fails += check("NODE_LB_ADDR(R0) == 122.1.1.1",
+                   NODE_LB_ADDR(R0) == 0x7A010101u);
+
+    /* ---- 验收 9：unset 后回到未配置态，且不影响其他属性 ---- */
+    puts("unset:");
+    intf_unset_ip(e00);
+    fails += check("after unset ip -> get returns false",
+                   !intf_get_ip(e00, &tmp_ip, NULL));
+    fails += check("unset ip does not touch mac",
+                   intf_get_mac(e00, tmp_mac) && tmp_mac[5] == 0x50);
+    intf_unset_mac(e00);
+    fails += check("after unset mac -> get returns false",
+                   !intf_get_mac(e00, tmp_mac));
+    node_unset_loopback_addr(R0);
+    fails += check("after unset loopback -> get returns false",
+                   !node_get_loopback_addr(R0, &tmp_ip));
+    fails += check("double unset is a safe no-op",
+                   (intf_unset_ip(e00), !intf_get_ip(e00, &tmp_ip, NULL)));
 
     destroy_graph(topo);
 

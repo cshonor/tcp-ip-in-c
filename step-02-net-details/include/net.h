@@ -75,4 +75,26 @@ init_intf_net_props(intf_net_props_t *p)
     p->is_ipaddr_set = false;
 }
 
+/*
+ * --------------------- GET 快捷宏（raw access） ---------------------
+ *
+ * 直接展开成字段访问，省掉中间变量——给"已经确认配置态"的代码用：
+ * 比如发包路径上，接口能进入发包流程就意味着 IP/MAC 已配，
+ * 再调一次带标志检查的 getter 纯属浪费。
+ *
+ * ⚠ 与 getter 的分工：
+ *   getter（intf_get_ip 等）先查 is_set 再取值，未配置返回 false；
+ *   宏不做任何检查，直接吐字段当前值——标志位 false 时拿到的是
+ *   残留值/零值，用错了地方就是静默读脏数据。
+ *   规则：配置态未知 → 用 getter；已验证配置态的热路径 → 用宏。
+ *
+ * 用法示例（将来填以太网帧头）：
+ *   memcpy(eth->src_mac, INTF_MAC(oif), MAC_ADDR_LEN);
+ *   ip_hdr->dst_ip = NODE_LB_ADDR(peer);   // 已确认 peer 配了回环
+ */
+#define INTF_MAC(intf)      ((intf)->intf_net_props.mac_addr)
+#define INTF_IP(intf)       ((intf)->intf_net_props.ip_addr)
+#define INTF_MASK(intf)     ((intf)->intf_net_props.mask)
+#define NODE_LB_ADDR(node)  ((node)->node_net_props.lb_addr)
+
 #endif /* NET_H */
