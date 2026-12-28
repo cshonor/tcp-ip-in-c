@@ -107,6 +107,13 @@ Node R0 (Loopback: 122.1.1.1/32)
 | 一条物理线 = 两条方向记录（[01 §1.1](../step-00-graph-primer/01-graph-definition.md)） | 两端接口**各自**配 MAC/IP——两个方向的记录各有地址 |
 | ARP 缓存 = 带 TTL 的边（[07](../step-00-graph-primer/07-arp.md)） | 本步的接口 IP/MAC 就是那张映射表要映射的两端 |
 
+> **对照参考**：同类课程（通用图 → 网络拓扑一节）的做法是
+> `node_nw_prop_t` / `intf_nw_prop_t` 两个属性结构挂进 `node_t`/`interface_t`，
+> 约束为"接口必须有 MAC、可以没有 IP/mask"。
+> 思路与本 README 一致；我们的差异仅在约束口径——
+> MAC/IP 都允许"未配置"（用 `is_set` 标志显式表达），
+> 因为我们后面有纯二层（无 IP）的实验场景要覆盖。
+
 ## 验收计划
 
 1. 三角拓扑（R0/R1/R2，沿用 Step 1 测试）三个回环 + 六个接口地址配齐，
