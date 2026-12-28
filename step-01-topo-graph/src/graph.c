@@ -10,11 +10,12 @@
  *
  * 实现要点：
  *   - 一律 calloc 分配：nodes[]/intf[] 指针槽位清零，node_count/
- *     intf_count 从 0 开始，省掉手工 memset；
- *     （calloc 分配时会自动把所有字节初始化为 0，而 memset 常用来
- *     手动给已分配的内存填 0——既要零初始化的新内存时，用 calloc
- *     申请即可省去之后再调 memset 清零的步骤；不过 memset 还能做
- *     其他值的批量填充，适用场景比 calloc 的自动清零更广。）
+ *     intf_count 从 0 开始，省掉手工 memset。
+ *     （calloc 分配内存时会自动把所有字节初始化为 0，而 memset
+ *     常用来手动给已分配的内存填 0，所以如果用 calloc 申请并直接
+ *     要零初始化的内存，确实可以省去后面再调用 memset 清零的步骤，
+ *     不过 memset 还能做其他值的批量填充，适用场景比 calloc 的
+ *     自动清零更广。）
  *   - 所有字符串经 str_copy() 定界拷贝，保证 '\0' 收尾、绝不溢出；
  *   - 建链即建立全部双向引用（intf.att_node 回指节点、intf.link 指向
  *     链路、节点槽位记录接口指针），之后不再需要"补挂"步骤；
@@ -48,6 +49,21 @@ static void str_copy(char *dst, size_t dstsz, const char *src)
  *
  * calloc 之后 topology_name 之外的所有字段天然为 0/NULL，
  * 只需拷贝拓扑名即可返回。
+ *
+ * 写法 sizeof *g（不写 sizeof(graph_t)）：
+ *   优点：
+ *     - 不用重复写结构体名字，不容易出现类型不匹配；
+ *     - 修改类型的时候，只改左边一处，不容易漏改；
+ *     - sizeof *g 是编译期运算，不会真的解引用，就算 g 还没赋值
+ *       也安全。
+ *   缺点：
+ *     - 对新手不直观，第一眼不容易看懂；
+ *     - 阅读者需要反应一下：g 刚刚声明，已经在作用域里了。
+ *   对比 sizeof(*g) 与 sizeof(graph_t)：
+ *     - sizeof(*g)：简洁、不容易写错；
+ *     - sizeof(graph_t)：直白，可读性更强。
+ *   工程上两种都合法，看团队规范：追求健壮、减少类型不一致就优先
+ *   前者；追求一眼看懂就写后者。
  */
 graph_t *create_new_graph(const char *topo_name)
 {
