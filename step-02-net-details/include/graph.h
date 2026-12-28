@@ -41,14 +41,14 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "net.h"   /* 网络属性结构：node_net_props_t / intf_net_props_t */
+
 /* ---------------- 容量上限（定长数组，够用即可，省得写动态扩容） ------- */
 #define TOPO_NAME_SIZE    32   /* 拓扑名最大长度（含 '\0'） */
 #define NODE_NAME_SIZE    16   /* 节点名最大长度，如 "R0"（含 '\0'） */
 #define IF_NAME_SIZE      16   /* 接口名最大长度，如 "eth0/0"（含 '\0'） */
 #define MAX_NODES         32   /* 一张拓扑最多 32 台路由器 */
 #define MAX_INTF_PER_NODE 10   /* 一台路由器最多 10 个接口（槽位） */
-
-#define MAC_ADDR_LEN      6    /* 以太网 MAC 地址长度（字节） */
 
 /*
  * 前置声明：interface_t 里要放 node_t* / link_t*，而 node_t / link_t 的
@@ -57,34 +57,6 @@
  */
 typedef struct node node_t;
 typedef struct link link_t;
-
-/*
- * node_net_props_t —— 节点级网络属性
- *
- * lb_addr 是回环口 IP（/32 主机地址）：路由器的"身份证"，后续路由协议
- * 的路由器 ID、ping 路由器的目标地址都是它。未配置时 is_lb_addr_set
- * 为 false，此时 lb_addr 的值无意义，协议代码必须先查标志再取值。
- */
-typedef struct node_net_props {
-    uint32_t lb_addr;         /* 回环 IP，网络字节序语义的值 */
-    bool     is_lb_addr_set;  /* false = 未配置（不是 0.0.0.0） */
-} node_net_props_t;
-
-/*
- * intf_net_props_t —— 接口级网络属性
- *
- * mac_addr：48 bit 二层地址，以太网帧的源/目的 MAC 从这里取；
- * ip_addr + mask：三层地址（前缀长度 0~32），同一根链路两端必须在
- * 同一网段（intf_set_ip 会做这个检查）。
- * 两组属性各有独立的 is_set 标志：可以只配 MAC 不配 IP（纯二层口）。
- */
-typedef struct intf_net_props {
-    unsigned char mac_addr[MAC_ADDR_LEN]; /* 接口 MAC */
-    bool          is_mac_set;             /* false = MAC 未配置 */
-    uint32_t      ip_addr;                /* 接口 IP，网络字节序语义的值 */
-    unsigned char mask;                   /* 前缀长度 0~32 */
-    bool          is_ipaddr_set;          /* false = IP 未配置 */
-} intf_net_props_t;
 
 /*
  * interface_t —— 路由器接口（对应真实网卡的网口，如 eth0/0）

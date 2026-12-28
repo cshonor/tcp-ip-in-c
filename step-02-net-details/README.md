@@ -156,3 +156,19 @@ Node R0 (Loopback: 122.1.1.1/32)
 - 不发任何报文、不开 socket、不碰 TUN/TAP；
 - 不实现 ARP——但本步的 IP/MAC 字段就是 ARP 表的原料；
 - 不配路由表——回环地址只是把它未来的"路由器 ID"准备好。
+
+## 文件组织（拓扑 vs 地址分离）
+
+```text
+include/graph.h  拓扑结构：node_t / interface_t / link_t / graph_t
+include/net.h    网络属性：node_net_props_t / intf_net_props_t
+                 + static inline 初始化函数（init_node_net_props /
+                   init_intf_net_props）——"全零=未配置"的语义只挂在
+                   这两个函数上，不依赖 calloc 暗零
+src/graph.c      拓扑操作（创建时调用上面的 init）
+src/net.c        地址解析与配置/查询 API
+```
+
+`static inline` 的选择：函数体只有几行，每个包含 net.h 的 .c 各拿
+一份（编译器通常直接内联），没有跨翻译单元链接问题，也不需要
+单独的 .c——头文件小工具的标准写法。

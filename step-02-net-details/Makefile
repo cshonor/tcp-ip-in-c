@@ -14,10 +14,10 @@ all: $(LIB)
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/graph.o: src/graph.c include/graph.h | $(BUILD)
+$(BUILD)/graph.o: src/graph.c include/graph.h include/net.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/net.o: src/net.c include/graph.h | $(BUILD)
+$(BUILD)/net.o: src/net.c include/graph.h include/net.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(LIB): $(OBJ)

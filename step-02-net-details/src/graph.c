@@ -54,8 +54,9 @@ graph_t *create_new_graph(const char *topo_name)
  * create_graph_node —— 向拓扑中加入一台路由器
  *
  * 失败路径：topo 为 NULL 或节点数已达 MAX_NODES（定长数组不扩容）。
- * 新节点 intf 槽位全 NULL、intf_count 为 0，node_net_props 的
- * is_lb_addr_set 为 false（calloc 保证）。
+ * 新节点 intf 槽位全 NULL、intf_count 为 0（calloc 保证）；
+ * node_net_props 由 init_node_net_props() 显式初始化（不依赖 calloc
+ * 暗零——"全零=未配置"的语义只挂在那一个函数上，见 net.h）。
  */
 node_t *create_graph_node(graph_t *topo, const char *node_name)
 {
@@ -64,6 +65,7 @@ node_t *create_graph_node(graph_t *topo, const char *node_name)
     node_t *n = calloc(1, sizeof *n);
     if (!n)
         return NULL;
+    init_node_net_props(&n->node_net_props);
     str_copy(n->node_name, sizeof n->node_name, node_name);
     topo->nodes[topo->node_count++] = n;
     return n;
@@ -97,10 +99,12 @@ link_t *create_graph_link(node_t *node1, node_t *node2,
     str_copy(l->intf1.if_name, IF_NAME_SIZE, if1_name);
     l->intf1.att_node = node1;
     l->intf1.link     = l;
+    init_intf_net_props(&l->intf1.intf_net_props);
 
     str_copy(l->intf2.if_name, IF_NAME_SIZE, if2_name);
     l->intf2.att_node = node2;
     l->intf2.link     = l;
+    init_intf_net_props(&l->intf2.intf_net_props);
 
     l->cost = cost;
 
