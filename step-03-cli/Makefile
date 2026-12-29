@@ -1,20 +1,20 @@
 # step-03-cli —— CLI 操作台
 #
-# 库源码直接引自 ../step-02-net-details/src（单一演进中的代码库，
-# 不复制副本）；本步只新增 cli 层自己的文件。
+# 本目录是完整独立的项目：拓扑库（graph/net/topo）与 CLI 层的
+# 源码全部在 src/、include/ 里，构建规则从 0 到 1 写全，
+# 不跨目录引用 step-02。
 #
 #   make        编译应用 + 测试
 #   make test   编译并运行测试（字符串注入，不需要终端）
 #   make run    编译并启动交互式 CLI
 #   make clean
 
-LIB_DIR := ../step-02-net-details
 BUILD   := build
 
 CC      ?= gcc
 CFLAGS  := -Wall -Wextra -Werror -std=c11 -O2 \
            -D_CRT_SECURE_NO_WARNINGS \
-           -Iinclude -I$(LIB_DIR)/include
+           -Iinclude
 # -D_CRT_SECURE_NO_WARNINGS：MSVC 系头文件把 tmpfile/strncpy 标成
 # deprecated（-Werror 下编译失败）；这些是标准 C 函数，在
 # gcc/Linux 上不需要这个宏，加上也无害。
@@ -22,37 +22,40 @@ CFLAGS  := -Wall -Wextra -Werror -std=c11 -O2 \
 APP  := $(BUILD)/topo-cli
 TEST := $(BUILD)/test_cli
 
-LIB_OBJS := $(BUILD)/graph.o $(BUILD)/net.o $(BUILD)/topo.o
-CLI_OBJS := $(BUILD)/cli.o
-LIB_HDRS := $(LIB_DIR)/include/graph.h $(LIB_DIR)/include/net.h
+HDRS := include/graph.h include/net.h include/cli.h
 
 all: $(APP) $(TEST)
 
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(BUILD)/graph.o: $(LIB_DIR)/src/graph.c $(LIB_HDRS) | $(BUILD)
+# ---- 拓扑库（自 step-02 演进而来，本目录自有一份） --------------------
+$(BUILD)/graph.o: src/graph.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/net.o: $(LIB_DIR)/src/net.c $(LIB_HDRS) | $(BUILD)
+$(BUILD)/net.o: src/net.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/topo.o: $(LIB_DIR)/src/topo.c $(LIB_HDRS) | $(BUILD)
+$(BUILD)/topo.o: src/topo.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/cli.o: src/cli.c include/cli.h $(LIB_HDRS) | $(BUILD)
+# ---- CLI 层 ------------------------------------------------------------
+$(BUILD)/cli.o: src/cli.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/main.o: src/main.c include/cli.h $(LIB_HDRS) | $(BUILD)
+$(BUILD)/main.o: src/main.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD)/test_cli.o: tests/test_cli.c include/cli.h $(LIB_HDRS) | $(BUILD)
+$(BUILD)/test_cli.o: tests/test_cli.c $(HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(APP): $(LIB_OBJS) $(CLI_OBJS) $(BUILD)/main.o
+# ---- 链接 --------------------------------------------------------------
+$(APP): $(BUILD)/main.o $(BUILD)/cli.o \
+        $(BUILD)/graph.o $(BUILD)/net.o $(BUILD)/topo.o
 	$(CC) $^ -o $@
 
-$(TEST): $(LIB_OBJS) $(CLI_OBJS) $(BUILD)/test_cli.o
+$(TEST): $(BUILD)/test_cli.o $(BUILD)/cli.o \
+         $(BUILD)/graph.o $(BUILD)/net.o $(BUILD)/topo.o
 	$(CC) $^ -o $@
 
 test: $(TEST)

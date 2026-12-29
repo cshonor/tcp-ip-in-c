@@ -127,18 +127,23 @@ quit        ← 退出（EOF/Ctrl-D 同效）
 
 ## 文件组织
 
+**本目录是完整独立的项目**——打开 step-03 就能看到全部代码，
+不跨目录引用 step-02。库的源码（graph/net/topo）自 step-02
+原样继承到本目录，CLI 层是新增部分：
+
 ```text
-include/cli.h   命令表结构与派发接口（cli_dispatch 一行进一行出）
-src/cli.c       REPL 循环 + 命令表 + 各 handler
-src/main.c      build_triangle_topo() → cli_loop(topo)（十几行的壳；
-                拓扑由库 step-02 src/topo.c 统一构建，
-                本层不再各自写建图代码）
-tests/test_cli.c 字符串喂入测试（不经 TTY，同一库拓扑）
+include/graph.h include/net.h   拓扑库头文件（自 step-02 继承）
+include/cli.h                   命令表结构与派发接口（cli_dispatch 一行进一行出）
+src/graph.c src/net.c src/topo.c  拓扑库实现（继承；topo.c 提供
+                                  build_triangle_topo() 标准实验拓扑）
+src/cli.c                       REPL 循环 + 命令表 + 各 handler
+src/main.c                      build_triangle_topo() → cli_loop(topo)
+                                （十几行的壳）
+tests/test_cli.c                字符串喂入测试（不经 TTY）
 ```
 
-`libtopo.a` 原样链接，CLI 是库之上的独立一层——往后每个 Step
-往命令表里挂自己的命令（`show arp`、`ping`……），协议代码和
-CLI 各自独立演进。
+每个 Step 都是上一步的完整快照 + 本步的增量：往命令表里挂
+自己的命令（`show arp`、`ping`……），协议代码和 CLI 各自演进。
 
 ## 验收
 
