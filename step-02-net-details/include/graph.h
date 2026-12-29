@@ -40,6 +40,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>   /* FILE *：dump 系列输出流参数 */
 
 #include "net.h"   /* 网络属性结构：node_net_props_t / intf_net_props_t */
 
@@ -182,6 +183,14 @@ node_t      *get_nbr_node(const interface_t *intf);
  */
 interface_t *node_get_intf_by_name(const node_t *node, const char *if_name);
 
+/*
+ * graph_get_node_by_name —— 在拓扑里按节点名查节点
+ * @topo      : 目标拓扑
+ * @node_name : 节点名（如 "R0"）
+ * @return    : 命中的节点指针；不存在返回 NULL
+ */
+node_t *graph_get_node_by_name(const graph_t *topo, const char *node_name);
+
 /* ------------------------- 网络属性：配置（建图期） --------------------- */
 
 /*
@@ -296,9 +305,12 @@ bool intf_same_subnet(const interface_t *a, const interface_t *b);
 /* -------------------------------- 打印 --------------------------------- */
 
 /*
- * dump_graph —— 向 stdout 打印整张拓扑（含网络属性）
+ * dump 三层：graph → node → intf，各自独立可用（CLI 的
+ * show topology / show node / show interface 一一对应）。
+ * out 为输出流：交互传 stdout，测试传 tmpfile——
+ * 输出重定向不碰全局状态。
  *
- * 格式示例（与实际输出一致）：
+ * dump_graph 格式示例（与实际输出一致）：
  *   Topology Name: Minimal 3-Router Triangle
  *   Node R0 (Loopback: 122.1.1.1/32)
  *     Local Interface eth0/0 (MAC: 00:11:22:33:44:50, IP: 10.1.1.1/24)
@@ -309,6 +321,8 @@ bool intf_same_subnet(const interface_t *a, const interface_t *b);
  * 未配置回环的节点打印 "(Loopback: unset)"；MAC/IP 都没配的接口打印
  * "(unassigned)"——"没配"绝不打印成 0.0.0.0。
  */
-void dump_graph(const graph_t *topo);
+void dump_graph(const graph_t *topo, FILE *out);
+void dump_node (const node_t *node, FILE *out);
+void dump_intf (const interface_t *intf, FILE *out);
 
 #endif /* GRAPH_H */

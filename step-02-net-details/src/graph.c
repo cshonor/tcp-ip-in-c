@@ -197,6 +197,17 @@ interface_t *node_get_intf_by_name(const node_t *node, const char *if_name)
     return NULL;
 }
 
+/* graph_get_node_by_name —— 按名字线性扫 nodes[]，同上不赘述 */
+node_t *graph_get_node_by_name(const graph_t *topo, const char *node_name)
+{
+    if (!topo || !node_name)
+        return NULL;
+    for (int i = 0; i < topo->node_count; i++)
+        if (strcmp(topo->nodes[i]->node_name, node_name) == 0)
+            return topo->nodes[i];
+    return NULL;
+}
+
 /*
  * destroy_graph —— 销毁整张拓扑
  *
@@ -227,31 +238,76 @@ void destroy_graph(graph_t *topo)
  * 两组属性都没配时打印 "(unassigned)"；只配了一组就只显示一组。
  * 输出形如 "(MAC: 00:11:22:33:44:50, IP: 10.1.1.1/24)"。
  */
-static void dump_intf_props(const interface_t *intf)
+static void dump_intf_props(const interface_t *intf, FILE *out)
 {
     const intf_net_props_t *p = &intf->intf_net_props;
 
     if (!p->is_mac_set && !p->is_ipaddr_set) {
-        printf(" (unassigned)");
+        fprintf(out, " (unassigned)");
         return;
     }
-    printf(" (");
+    fprintf(out, " (");
     if (p->is_mac_set) {
         char mac_buf[18];
         mac_format(p->mac_addr, mac_buf, sizeof mac_buf);
-        printf("MAC: %s", mac_buf);
+        fprintf(out, "MAC: %s", mac_buf);
     }
     if (p->is_ipaddr_set) {
         char ip_buf[16];
         ip_format(p->ip_addr, ip_buf, sizeof ip_buf);
-        printf("%sIP: %s/%u", p->is_mac_set ? ", " : "",
-               ip_buf, p->mask);
+        fprintf(out, "%sIP: %s/%u", p->is_mac_set ? ", " : "",
+                ip_buf, p->mask);
     }
-    putchar(')');
+    fputc(')', out);
 }
 
 /*
- * dump_graph —— 向 stdout 打印整张拓扑（含网络属性）
+ * dump_intf —— 打印单个接口（属性 + 邻居行）
+ *
+ * 输出两行（带缩进，供 dump_node / CLI 单接口视图复用）：
+ *   Local Interface eth0/0 (MAC: 00:11:22:33:44:50, IP: 10.1.1.1/24)
+ *     --> Nbr Node R1, Remote Intf eth0/1, cost = 1
+ */
+void dump_intf(const interface_t *intf, FILE *out)
+{
+    if (!intf || !out)
+        return;
+    const interface_t *remote = intf_remote_end(intf);
+    fprintf(out, "  Local Interface %s", intf->if_name);
+    dump_intf_props(intf, out);
+    if (remote)
+        fprintf(out, "\n    --> Nbr Node %s, Remote Intf %s, cost = %u",
+                remote->att_node->node_name, remote->if_name,
+                intf->link->cost);
+    else
+        fprintf(out, " (idle)");
+    fputc('\n', out);
+}
+
+/*
+ * dump_node —— 打印单个节点（回环 + 全部接口）
+ *
+ * 未配置回环打印 "(Loopback: unset)"。
+ */
+void dump_node(const node_t *node, FILE *out)
+{
+    if (!node || !out)
+        return;
+    fprintf(out, "Node %s", node->node_name);
+    if (node->node_net_props.is_lb_addr_set) {
+        char ip_buf[16];
+        ip_format(node->node_net_props.lb_addr, ip_buf, sizeof ip_buf);
+        fprintf(out, " (Loopback: %s/32)", ip_buf);
+    } else {
+        fprintf(out, " (Loopback: unset)");
+    }
+    fputc('\n', out);
+    for (int j = 0; j < node->intf_count; j++)
+        dump_intf(node->intf[j], out);
+}
+
+/*
+ * dump_graph —— 打印整张拓扑（含网络属性）
  *
  * 输出格式（与 testapp 的实际打印一致）：
  *   Topology Name: Minimal 3-Router Triangle
@@ -259,37 +315,15 @@ static void dump_intf_props(const interface_t *intf)
  *     Local Interface eth0/0 (MAC: 00:11:22:33:44:50, IP: 10.1.1.1/24)
  *       --> Nbr Node R1, Remote Intf eth0/1, cost = 1
  *
- * 未配置回环的节点打印 "(Loopback: unset)"；MAC/IP 都没配的接口打印
- * "(unassigned)"；空闲接口打印 "(idle)"，便于调试半建成的拓扑。
+ * MAC/IP 都没配的接口打印 "(unassigned)"；空闲接口打印 "(idle)"，
+ * 便于调试半建成的拓扑。out 为输出流：交互时传 stdout，
+ * 测试时传内存文件（tmpfile），输出重定向不碰全局状态。
  */
-void dump_graph(const graph_t *topo)
+void dump_graph(const graph_t *topo, FILE *out)
 {
-    if (!topo)
+    if (!topo || !out)
         return;
-    printf("Topology Name: %s\n", topo->topology_name);
-    for (int i = 0; i < topo->node_count; i++) {
-        const node_t *n = topo->nodes[i];
-        printf("Node %s", n->node_name);
-        if (n->node_net_props.is_lb_addr_set) {
-            char ip_buf[16];
-            ip_format(n->node_net_props.lb_addr, ip_buf, sizeof ip_buf);
-            printf(" (Loopback: %s/32)", ip_buf);
-        } else {
-            printf(" (Loopback: unset)");
-        }
-        putchar('\n');
-        for (int j = 0; j < n->intf_count; j++) {
-            const interface_t *intf   = n->intf[j];
-            const interface_t *remote = intf_remote_end(intf);
-            printf("  Local Interface %s", intf->if_name);
-            dump_intf_props(intf);
-            if (remote)
-                printf("\n    --> Nbr Node %s, Remote Intf %s, cost = %u",
-                       remote->att_node->node_name, remote->if_name,
-                       intf->link->cost);
-            else
-                printf(" (idle)");
-            putchar('\n');
-        }
-    }
+    fprintf(out, "Topology Name: %s\n", topo->topology_name);
+    for (int i = 0; i < topo->node_count; i++)
+        dump_node(topo->nodes[i], out);
 }

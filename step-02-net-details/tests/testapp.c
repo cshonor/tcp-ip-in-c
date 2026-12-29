@@ -145,7 +145,7 @@ int main(void)
             dup = (memcmp(macs[i], macs[j], MAC_ADDR_LEN) == 0);
     fails += check("auto macs are pairwise distinct", !dup);
     puts("dump before config (expect auto MAC, unassigned IP):");
-    dump_graph(topo);
+    dump_graph(topo, stdout);
 
     /* ---- 验收 1：配齐三个回环 + 六个接口地址 ---- */
     configure_addrs(R0, R1, R2);
@@ -165,7 +165,7 @@ int main(void)
                    mac[0] == 0x00 && mac[1] == 0x11 && mac[2] == 0x22 &&
                    mac[3] == 0x33 && mac[4] == 0x44 && mac[5] == 0x50);
     puts("dump after config:");
-    dump_graph(topo);
+    dump_graph(topo, stdout);
 
     /* ---- 验收 3：网段/广播地址位运算对拍 ---- */
     puts("subnet math:");
