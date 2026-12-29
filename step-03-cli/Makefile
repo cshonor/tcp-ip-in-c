@@ -22,7 +22,7 @@ CFLAGS  := -Wall -Wextra -Werror -std=c11 -O2 \
 APP  := $(BUILD)/topo-cli
 TEST := $(BUILD)/test_cli
 
-LIB_OBJS := $(BUILD)/graph.o $(BUILD)/net.o
+LIB_OBJS := $(BUILD)/graph.o $(BUILD)/net.o $(BUILD)/topo.o
 CLI_OBJS := $(BUILD)/cli.o
 LIB_HDRS := $(LIB_DIR)/include/graph.h $(LIB_DIR)/include/net.h
 
@@ -35,6 +35,9 @@ $(BUILD)/graph.o: $(LIB_DIR)/src/graph.c $(LIB_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/net.o: $(LIB_DIR)/src/net.c $(LIB_HDRS) | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/topo.o: $(LIB_DIR)/src/topo.c $(LIB_HDRS) | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/cli.o: src/cli.c include/cli.h $(LIB_HDRS) | $(BUILD)

@@ -185,6 +185,10 @@ include/net.h    网络属性：node_net_props_t / intf_net_props_t
                    这两个函数上，不依赖 calloc 暗零
 src/graph.c      拓扑操作（创建时调用上面的 init）
 src/net.c        地址解析与配置/查询 API
+src/topo.c       标准实验拓扑 build_triangle_topo()——三路由器三角
+                 全配好（回环 + 接口 IP，MAC 自动烧录）。
+                 测试程序、CLI（step-03）、后续协议实验共用这一张图，
+                 拓扑构建是"数据"，与操作机制（graph.c/net.c）分开
 ```
 
 `static inline` 的选择：函数体只有几行，每个包含 net.h 的 .c 各拿

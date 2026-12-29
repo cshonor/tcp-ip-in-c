@@ -6,7 +6,7 @@ CFLAGS  = -Wall -Wextra -Werror -std=c11 -O2 -Iinclude
 
 BUILD   := build
 LIB     := $(BUILD)/libtopo.a
-OBJ     := $(BUILD)/graph.o $(BUILD)/net.o
+OBJ     := $(BUILD)/graph.o $(BUILD)/net.o $(BUILD)/topo.o
 TEST    := $(BUILD)/testapp
 
 all: $(LIB)
@@ -18,6 +18,9 @@ $(BUILD)/graph.o: src/graph.c include/graph.h include/net.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(BUILD)/net.o: src/net.c include/graph.h include/net.h | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD)/topo.o: src/topo.c include/graph.h include/net.h | $(BUILD)
 	$(CC) $(CFLAGS) -c $< -o $@
 
 $(LIB): $(OBJ)

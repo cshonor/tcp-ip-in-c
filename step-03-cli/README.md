@@ -130,8 +130,10 @@ quit        ← 退出（EOF/Ctrl-D 同效）
 ```text
 include/cli.h   命令表结构与派发接口（cli_dispatch 一行进一行出）
 src/cli.c       REPL 循环 + 命令表 + 各 handler
-src/main.c      建拓扑 → cli_loop(topo)（几行的壳）
-tests/test_cli.c 字符串喂入测试（不经 TTY）
+src/main.c      build_triangle_topo() → cli_loop(topo)（十几行的壳；
+                拓扑由库 step-02 src/topo.c 统一构建，
+                本层不再各自写建图代码）
+tests/test_cli.c 字符串喂入测试（不经 TTY，同一库拓扑）
 ```
 
 `libtopo.a` 原样链接，CLI 是库之上的独立一层——往后每个 Step

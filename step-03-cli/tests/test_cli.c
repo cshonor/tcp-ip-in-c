@@ -45,36 +45,15 @@ static int run_cmd(graph_t *topo, const char *cmd,
     return rc;
 }
 
-static graph_t *build_topo(void)
-{
-    graph_t *topo = create_new_graph("CLI Test Triangle");
-    node_t *R0 = create_graph_node(topo, "R0");
-    node_t *R1 = create_graph_node(topo, "R1");
-    node_t *R2 = create_graph_node(topo, "R2");
-    create_graph_link(R0, R1, "eth0/0", "eth0/1", 1);
-    create_graph_link(R1, R2, "eth0/2", "eth0/3", 1);
-    create_graph_link(R0, R2, "eth0/4", "eth0/5", 1);
-    node_set_loopback_addr(R0, "122.1.1.1");
-    node_set_loopback_addr(R1, "122.1.1.2");
-    node_set_loopback_addr(R2, "122.1.1.3");
-    struct { node_t *n; const char *ifn, *ip; } cfg[] = {
-        { R0, "eth0/0", "10.1.1.1" }, { R1, "eth0/1", "10.1.1.2" },
-        { R1, "eth0/2", "20.1.1.1" }, { R2, "eth0/3", "20.1.1.2" },
-        { R0, "eth0/4", "30.1.1.1" }, { R2, "eth0/5", "30.1.1.2" },
-    };
-    for (size_t i = 0; i < sizeof cfg / sizeof cfg[0]; i++)
-        intf_set_ip(node_get_intf_by_name(cfg[i].n, cfg[i].ifn),
-                    cfg[i].ip, 24);
-    return topo;
-}
-
 int main(void)
 {
     int fails = 0;
     char out[4096];
     int rc;
 
-    graph_t *topo = build_topo();
+    /* 拓扑直接用库的标准实验台（step-02 src/topo.c），
+     * 与 main.c、后续协议实验共用同一张图 */
+    graph_t *topo = build_triangle_topo();
     if (!topo) {
         puts("build topology failed");
         return 1;

@@ -325,4 +325,18 @@ void dump_graph(const graph_t *topo, FILE *out);
 void dump_node (const node_t *node, FILE *out);
 void dump_intf (const interface_t *intf, FILE *out);
 
+/* ----------------------- 标准实验拓扑（src/topo.c） ---------------------- */
+
+/*
+ * build_triangle_topo —— 建"三路由器三角"标准实验拓扑
+ *
+ * 全库共用的实验台：测试程序、CLI（step-03）、后续协议实验都从
+ * 同一张图出发。节点 R0/R1/R2，三链路全互联，回环 122.1.1.x/32，
+ * 每链路一个 /24（10/20/30.1.1.0），MAC 自动烧录。
+ * 地址规划详见 src/topo.c 头注释。
+ *
+ * @return : 建好的图；失败返回 NULL。调用方负责 destroy_graph。
+ */
+graph_t *build_triangle_topo(void);
+
 #endif /* GRAPH_H */
