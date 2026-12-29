@@ -3,6 +3,10 @@
 > 目标：不调用 socket API、不依赖内核协议栈，用纯 C 从基础数据结构开始，
 > 一步一步把协议栈写出来，直到能跑通真实的三次握手、数据传输和四次挥手。
 >
+> 定位：这是读完**《TCP/IP 详解 卷一》**（Stevens）之后的配套练习——
+> 书里的每个协议都亲手实现一遍，用代码验收"真的看懂了"：
+> 能写出来的才算懂，写不出的章节回头重读。
+>
 > 路线与 [hft-embedded-linux-study](https://github.com/cshonor/hft-embedded-linux-study)、
 > [stm32-rtos](https://github.com/cshonor/stm32-rtos) 同属一条主线：
 > 前者管 Linux 用户态/内核机制，中者管裸机/寄存器，本仓管**线上跑的字节**。
