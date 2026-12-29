@@ -24,10 +24,11 @@ HFT 的延迟战争最后都打到协议栈上：内核协议栈的一次 `send(
 | 0 | [前置知识：图与协议栈里的五张图](step-00-graph-primer/) | 概念文档 | 能答上文末 5 道自测题 |
 | 1 | [网络拓扑图](step-01-topo-graph/) | `libtopo.a` 静态库 | node/interface/link 三路由器三角拓扑建模与遍历测试通过 |
 | 2 | [网络细节：给拓扑配地址](step-02-net-details/) | 网络属性结构 + 配置/查询 API | 接口 MAC/IP、节点回环配齐，dump 与网段计算测试通过 |
-| 3 | Ethernet + ARP | 帧解析 + ARP 应答 | 局域网主机能查到我们的 MAC |
-| 4 | IPv4 + ICMP | IP 层 + ping 应答 | `ping` 我们实现的地址能通 |
-| 5 | UDP | 数据报收发 | wireshark 抓包字段无异常 |
-| 6 | TCP | 状态机 + 可靠传输 | 与 Linux 原生栈握手/挥手成功，netem 丢包下重传正确 |
+| 3 | [CLI 命令行](step-03-cli/) | 交互式操作台（show/config） | `show topology` 输出整网，字符串注入测试全过 |
+| 4 | Ethernet + ARP | 帧解析 + ARP 应答 | 局域网主机能查到我们的 MAC |
+| 5 | IPv4 + ICMP | IP 层 + ping 应答 | `ping` 我们实现的地址能通 |
+| 6 | UDP | 数据报收发 | wireshark 抓包字段无异常 |
+| 7 | TCP | 状态机 + 可靠传输 | 与 Linux 原生栈握手/挥手成功，netem 丢包下重传正确 |
 
 Step 0 先补前置：协议栈里到处是图结构（路由、状态机、生成树、ARP、组播树），
 先把"图是什么、TCP/IP 里哪五张图"讲明白；
@@ -35,7 +36,7 @@ Step 1 打地基：把网络拓扑建模成**静态库**（`.a`）——`node_t`
 `interface_t` 接口、`link_t` 链路，后面的 Step 直接在拓扑上挂
 ARP 缓存、路由表。每个 Step 一个目录，自带 Makefile 和测试。
 
-## 实现形态（Step 3 起）
+## 实现形态（Step 4 起）
 
 用户态协议栈，经 **TUN/TAP**（Linux）拿真实链路帧：
 
@@ -69,4 +70,4 @@ ARP 缓存、路由表。每个 Step 一个目录，自带 Makefile 和测试。
 
 - 开发机：Linux（Ubuntu 24.04，gcc 13 / clang 18 + ar）
 - 运行/对测：Linux 本机 / Raspberry Pi 5（aarch64, Debian 13）经 TUN/TAP
-- 抓包验证：wireshark，Step 3 起每步附抓包截图/字段对照表
+- 抓包验证：wireshark，Step 4 起每步附抓包截图/字段对照表
