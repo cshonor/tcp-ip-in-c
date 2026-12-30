@@ -48,6 +48,23 @@ sendto(fd, reply, len, 0,                        /* 发，现带对端地址 */
 跑起来后 `sudo tcpdump -i lo udp port 4000 -X` 能抓到真包——
 这就是课程方案相比函数调用仿真的独特价值：**包是真实字节流**。
 
+## 实测验证
+
+2026-12-30 真机验证（Ubuntu 24.04，gcc 13.3.0，
+`-Wall -Wextra -Werror -std=c11 -O2` 零告警通过）：
+
+```console
+$ ./udp_server &          # 后台起服务器
+$ ./udp_client
+reply: ACK
+# 服务器端输出：
+# got 9 bytes from 127.0.0.1:<ephemeral>: hello udp
+```
+
+符合本篇全部预期：客户端不 bind 由内核分临时端口；服务器靠
+`recvfrom` 带回的对端地址回 "ACK"；9 字节数据报（"hello udp"）
+一次收全、边界完整。
+
 ## HFT/嵌入式关联
 
 - **行情全是 UDP**：交易所组播行情用 UDP 裸奔——丢一个包比重传一个包便宜

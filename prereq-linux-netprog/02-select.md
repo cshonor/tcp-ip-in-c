@@ -44,7 +44,20 @@ for (;;) {
 }
 ```
 
-## select / poll / epoll 对照
+## 实测验证
+
+2026-12-30 真机验证（Ubuntu 24.04，gcc 13.3.0，
+`-Wall -Wextra -Werror -std=c11 -O2` 零告警通过）：
+用 FIFO 接 stdin、另一个 shell 向 `udp:4001` 发数据报：
+
+```console
+stdin ready: hello select        # 键盘输入触发 stdin 就绪
+udp ready: 12 bytes: udp payload  # UDP 包触发 socket 就绪
+stdin ready: quit                # quit 干净退出，exit 0
+```
+
+两路 fd 分别就绪、分别处理，互不阻塞——"一个线程等多个 fd"
+在真机上得到确认。
 
 | | select | poll | epoll |
 |---|---|---|---|

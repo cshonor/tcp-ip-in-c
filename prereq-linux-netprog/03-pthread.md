@@ -42,7 +42,25 @@ eventfd/self-pipe 把"退出"也变成一个 fd 事件（select 一并等它，
 提示符 `printf("cli> ")` 后必须 `fflush`（无换行不冲缓冲区）；
 退出时先置标志再 `pthread_join`，等收包线程走完最后一轮。
 
-## HFT/嵌入式关联
+## 实测验证
+
+2026-12-30 真机验证（Ubuntu 24.04，gcc 13.3.0，
+`-Wall -Wextra -Werror -std=c11 -O2 -pthread` 零告警通过）：
+运行中向 `udp:4002` 发两个数据报，CLI 敲 `stat` / `quit`：
+
+```console
+udp:4002, commands: stat / quit
+cli> [rx-thread] pkt #1, 8 bytes: pkt one
+stat
+rx_count = 1
+cli> [rx-thread] pkt #2, 8 bytes: pkt two
+quit                            # exit 0，进程干净退出
+```
+
+三个设计点全部得到实证：包在敲命令的当口**异步**进来（收包线程
+独立打印）；`stat` 读到的计数与已收包数一致（mutex 保护无竞争）；
+`quit` 置标志后收包线程在 ≤200ms 内走完最后一轮被 join，
+不挂死。
 
 - **线程绑核**（`pthread_setaffinity_np`）+ 内核 `isolcpus` 隔核：
   收包线程钉在专属核上，操作系统调度器不碰它——消除迁移和抢占抖动；
