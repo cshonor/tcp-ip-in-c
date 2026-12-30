@@ -15,7 +15,7 @@
 |---|---|
 | 改一个地址要改代码重编译 | `config node R0 interface eth0/0 ip 10.1.1.9 24` 立即生效 |
 | 看状态只能跑测试程序 | `show topology` 随敲随看 |
-| 协议调试用 printf 满天飞 | `show arp table`（Step 4）是标准的、可复现的观察口 |
+| 协议调试用 printf 满天飞 | `show arp table`（Step 5）是标准的、可复现的观察口 |
 
 而且 CLI 是**库的第一个真实用户**——它会立刻暴露 API 设计的毛病
 （比如现在 `dump_graph` 只能整图打，CLI 想要 `show node R0` 就得
@@ -157,5 +157,5 @@ tests/test_cli.c                字符串喂入测试（不经 TTY）
 
 - 不加载拓扑文件、不做权限模式（enable/config 分层）；
 - 不做 Tab 补全/history（fgets 够用）；
-- 不做任何协议命令（`ping`/`show arp` 是 Step 4+ 的事）；
+- 不做任何协议命令（Step 4 的 `ping`/`flood` 只是 comm 层测试包触发器，真协议命令 `show arp` 等是 Step 5+ 的事）；
 - CLI 不并发：单线程 REPL，协议收包线程是后面的事。
