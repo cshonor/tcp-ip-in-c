@@ -61,4 +61,45 @@ int send_pkt_flood(node_t *node, char *pkt, unsigned int pkt_size);
  */
 void comm_set_log(FILE *out);
 
+/* ------------------- 异步路径：RX 环 + 显式泵 --------------------
+ *
+ * 同步 API 返回时包已被对端处理完；真实网卡是异步的：发包只是把
+ * 帧塞进对端网卡的 RX 环（DMA），对端协议栈什么时候收是它自己的
+ * 事。这里用"RX 环 + 显式泵"复现这个语义——**不用线程**：
+ *
+ *   - send_*_async 只把包【拷贝】进接收节点的 RX 环就返回
+ *    （所有权转移，调用方缓冲区立刻可复用——这是与同步路径的
+ *     本质区别，异步必须拷贝）；
+ *   - comm_pump(node) 把该节点环里积压的包逐个交付 pkt_receive，
+ *     对应驱动里 NAPI poll / DPDK rte_eth_rx_burst。
+ *
+ * 单线程、无锁、时序完全确定——测试可以断言"泵之前没收到，
+ * 泵之后收到了"。这正是 DPDK/内核旁路的轮询模型：不要中断，
+ * 不要收包线程，应用自己决定什么时候收。
+ *
+ * 环满直接丢包（tail drop），返回负值——真 NIC 就这么干。
+ */
+#define COMM_RX_RING_SIZE 64    /* 每节点 RX 环槽数（用一槽判满，可用 63） */
+#define COMM_MAX_PKT_SIZE 1518  /* 以太网帧上限（不含 VLAN tag） */
+
+/*
+ * send_pkt_out_async —— 异步发包：拷贝进对端 RX 环即返回
+ *
+ * @return : 入队字节数（== pkt_size）；负值 = 失败
+ *          （未接线 / 超 MTU / 对端环满被 tail drop）
+ */
+int send_pkt_out_async(const char *pkt, unsigned int pkt_size,
+                       interface_t *intf);
+
+/* send_pkt_flood_async —— 异步泛洪：每个已接线口各入队一份 */
+int send_pkt_flood_async(node_t *node, const char *pkt,
+                         unsigned int pkt_size);
+
+/*
+ * comm_pump —— 收包泵：把 node 的 RX 环里积压的包逐个交付 pkt_receive
+ *
+ * @return : 本轮回送的包数（0 = 环空）
+ */
+unsigned int comm_pump(node_t *node);
+
 #endif /* COMM_H */

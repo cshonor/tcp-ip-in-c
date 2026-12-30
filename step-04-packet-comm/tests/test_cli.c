@@ -15,7 +15,9 @@
  *   6. 未知命令 / 坏掩码 / 缺节点接口名 都有明确报错；
  *   7. 空行、注释行、多余空格被忽略；quit 返回退出码；
  *   8. comm 层（step-04）：ping 到对端有收包日志、flood 计数正确、
- *      防御路径返回负值、发送缓冲区只读不被修改。
+ *      防御路径返回负值、发送缓冲区只读不被修改；
+ *   9. comm 异步路径：aping 泵前不收/泵后才收、环满 tail drop、
+ *      超长拒收、泵空返回 0。
  */
 #include "cli.h"
 #include "comm.h"
@@ -225,6 +227,52 @@ int main(void)
         fails += check("send_pkt_flood returns nbr count",
                        send_pkt_flood(R0, pktbuf, (unsigned)sizeof pktbuf)
                            == 2);
+    }
+
+    /* ---- 9. comm 异步路径：RX 环 + 泵 ---- */
+    puts("comm async:");
+    rc = run_cmd(topo, "aping R0 eth0/0", out, sizeof out);
+    fails += check("aping rc ok + queued",
+                   rc == CLI_RET_OK && strstr(out, "queued"));
+    fails += check("aping NOT received before pump",
+                   !strstr(out, "received"));
+    rc = run_cmd(topo, "pump R1", out, sizeof out);
+    fails += check("pump R1 delivers the queued pkt",
+                   strstr(out, "pumped 1") &&
+                   strstr(out, "Node R1 received") &&
+                   strstr(out, "from R0/eth0/0"));
+    rc = run_cmd(topo, "pump R1", out, sizeof out);
+    fails += check("pump empty ring -> 0", strstr(out, "pumped 0") != NULL);
+    rc = run_cmd(topo, "aping R9 eth0/0", out, sizeof out);
+    fails += check("aping missing node -> err",
+                   rc == CLI_RET_ERR && strstr(out, "不存在"));
+
+    /* 直调异步 API：超长拒收、环满 tail drop、泵干整环 */
+    {
+        node_t *R1 = graph_get_node_by_name(topo, "R1");
+        char big[COMM_MAX_PKT_SIZE + 1];
+        memset(big, 'x', sizeof big);
+        fails += check("async oversized -> neg",
+                       send_pkt_out_async(big, (unsigned)sizeof big, e00)
+                           < 0);
+        /* e00 的对端是 R1/eth0/1：把整个环灌满 */
+        char b = 'q';
+        int  ok = 0;
+        while (send_pkt_out_async(&b, 1, e00) > 0)
+            ok++;
+        fails += check("ring usable capacity == SIZE - 1",
+                       ok == COMM_RX_RING_SIZE - 1);
+        fails += check("ring full -> tail drop",
+                       send_pkt_out_async(&b, 1, e00) < 0);
+        /* 泵掉 63 个包的日志引去 tmpfile，不刷测试输出 */
+        FILE *sink = tmpfile();
+        comm_set_log(sink);
+        fails += check("pump drains full ring",
+                       comm_pump(R1) == (unsigned)ok);
+        comm_set_log(NULL);
+        fails += check("ring empty after drain", comm_pump(R1) == 0);
+        if (sink)
+            fclose(sink);
     }
 
     destroy_graph(topo);

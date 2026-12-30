@@ -289,6 +289,52 @@ static int cmd_flood(graph_t *topo, FILE *out, int argc, char *argv[])
     return 0;
 }
 
+/*
+ * aping <node> <if> —— 异步发包：包只进对端 RX 环，泵之前没人收到
+ *
+ * 和 ping 对比着玩最能体会同步/异步的区别：
+ * ping 打完立即有收包日志；aping 打完只有 queued，
+ * 直到对端执行 pump 才出现 received。
+ */
+static int cmd_aping(graph_t *topo, FILE *out, int argc, char *argv[])
+{
+    (void)argc;
+    node_t *n = want_node(topo, out, argv[1]);
+    if (!n)
+        return 1;
+    interface_t *intf = want_intf(n, out, argv[2]);
+    if (!intf)
+        return 1;
+
+    char pkt[64];
+    int len = snprintf(pkt, sizeof pkt, "APING %s/%s",
+                       n->node_name, intf->if_name);
+    int rc = send_pkt_out_async(pkt, (unsigned int)len + 1, intf);
+    if (rc < 0) {
+        fprintf(out, "%% 入队失败：未接线 / 超 %d 字节 / 对端环满 tail drop\n",
+                COMM_MAX_PKT_SIZE);
+        return 1;
+    }
+    fprintf(out, "queued %d bytes from %s/%s（对端 pump 后才会收）\n",
+            rc, n->node_name, intf->if_name);
+    return 0;
+}
+
+/* pump <node> —— 收包泵：把节点 RX 环里积压的包逐个交付 */
+static int cmd_pump(graph_t *topo, FILE *out, int argc, char *argv[])
+{
+    (void)argc;
+    node_t *n = want_node(topo, out, argv[1]);
+    if (!n)
+        return 1;
+
+    comm_set_log(out);
+    unsigned cnt = comm_pump(n);
+    comm_set_log(NULL);
+    fprintf(out, "pumped %u packet(s)\n", cnt);
+    return 0;
+}
+
 static int cmd_quit(graph_t *topo, FILE *out, int argc, char *argv[])
 {
     (void)topo; (void)out; (void)argc; (void)argv;
@@ -334,6 +380,12 @@ static const cmd_t cmd_table[] = {
     { "flood <node>",
       "flood <节点名> —— 从所有已接线接口泛洪测试包",
       cmd_flood },
+    { "aping <node> <if>",
+      "aping <节点名> <接口名> —— 异步发包：进对端 RX 环，pump 后才被收",
+      cmd_aping },
+    { "pump <node>",
+      "pump <节点名> —— 收包泵：交付 RX 环里积压的包",
+      cmd_pump },
     { "help", "help —— 本帮助", NULL /* 特殊处理：遍历本表 */ },
     { "quit", "quit —— 退出（EOF/Ctrl-D 同效）", cmd_quit },
 };
