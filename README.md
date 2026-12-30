@@ -42,6 +42,11 @@ HFT 的延迟战争最后都打到协议栈上：内核协议栈的一次 `send(
 > **协议结构体从 Step 5 起逐层进场**：`eth_hdr_t`（5）→ `ip_hdr_t`（6）
 > → `icmp_hdr_t`（7）→ `udp_hdr_t`/`tcp_hdr_t`（8/9），
 > comm 层（Step 4）保持只认不透明字节串。
+>
+> 课程 #4 的系统编程前置（UDP socket / select / pthread）笔记在
+> [prereq-linux-netprog/](prereq-linux-netprog/)——课程的 infra 用真
+> UDP socket 当网线，本仓 step-04 用函数调用 + RX 环达到同样语义；
+> 三件套是将来 TUN/TAP 上真机、socket 后端替换的材料。
 
 Step 0 先补前置：协议栈里到处是图结构（路由、状态机、生成树、ARP、组播树），
 先把"图是什么、TCP/IP 里哪五张图"讲明白；
