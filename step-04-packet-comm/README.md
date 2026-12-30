@@ -144,6 +144,37 @@ ARP、0800 给 IP"的分发逻辑。本步的日志就是验收工具：
 `intf_remote_end()` step-01 已有；`intf->link` 字段已有。
 **预计零新增库结构**，只加 `comm.h/comm.c` 两个文件。
 
+### 读代码向导：intf_remote_end 为什么在 comm.c 里"没有实现"
+
+在 `comm.c` 里翻 `intf_remote_end` 只能找到调用（28/44/116 行），
+找不到函数体——这是 C 分模块结构的预期行为，三个位置各管一段：
+
+| 角色 | 位置 |
+|---|---|
+| 声明（承诺"有这么个函数"，签名合同） | `include/graph.h` |
+| 实现（函数本体） | `src/graph.c` |
+| 调用（使用方） | `src/comm.c` |
+| 缝合 | 链接器：Makefile 把 `graph.o` 和 `comm.o` 链到一起时填坑 |
+
+**实现归 `graph.c` 的道理**：它是 step-01 写的**图查询**能力
+（给一端接口，返回链路另一端），属于拓扑模块；`comm.c` 只是消费者。
+实现本身用指针同一性判断方向，零方向标志位：
+
+```c
+interface_t *intf_remote_end(const interface_t *intf)
+{
+    if (!intf || !intf->link)
+        return NULL;                         /* 空闲接口没有对端 */
+    link_t *l = intf->link;
+    return (intf == &l->intf1) ? &l->intf2 : &l->intf1;
+}
+```
+
+这个"声明在 .h / 实现在一个 .c / 调用在别的 .c / 链接器缝合"
+的模式，后面每个新层（arp.c、ip.c……）都会反复用：
+**头文件是层与层之间的合同，.c 是关起门的实现。**
+
+
 CLI 侧配套（本步做）：
 
 ```text
