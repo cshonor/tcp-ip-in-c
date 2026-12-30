@@ -23,17 +23,25 @@ HFT 的延迟战争最后都打到协议栈上：内核协议栈的一次 `send(
 
 ## 实施步骤（按顺序来，一步一个可验收的库/程序）
 
-| Step | 内容 | 产出 | 验收 |
-|---|---|---|---|
-| 0 | [前置知识：图与协议栈里的五张图](step-00-graph-primer/) | 概念文档 | 能答上文末 5 道自测题 |
-| 1 | [网络拓扑图](step-01-topo-graph/) | `libtopo.a` 静态库 | node/interface/link 三路由器三角拓扑建模与遍历测试通过 |
-| 2 | [网络细节：给拓扑配地址](step-02-net-details/) | 网络属性结构 + 配置/查询 API | 接口 MAC/IP、节点回环配齐，dump 与网段计算测试通过 |
-| 3 | [CLI 命令行](step-03-cli/) | 交互式操作台（show/config） | `show topology` 输出整网，字符串注入测试全过 |
-| 4 | [数据包收发框架](step-04-packet-comm/) | `comm` 层（send_pkt_out / pkt_receive / send_pkt_flood） | 包沿链路到对端、泛洪计数正确，测试全过 |
-| 5 | Ethernet + ARP | 帧解析 + ARP 应答 | 局域网主机能查到我们的 MAC |
-| 6 | IPv4 + ICMP | IP 层 + ping 应答 | `ping` 我们实现的地址能通 |
-| 7 | UDP | 数据报收发 | wireshark 抓包字段无异常 |
-| 8 | TCP | 状态机 + 可靠传输 | 与 Linux 原生栈握手/挥手成功，netem 丢包下重传正确 |
+| Step | 内容 | 对应课程 | 产出 | 验收 |
+|---|---|---|---|---|
+| 0 | [前置知识：图与协议栈里的五张图](step-00-graph-primer/) | （自补） | 概念文档 | 能答上文末 5 道自测题 |
+| 1 | [网络拓扑图](step-01-topo-graph/) | #2 Generic Graph | `libtopo.a` 静态库 | node/interface/link 三路由器三角拓扑建模与遍历测试通过 |
+| 2 | [网络细节：给拓扑配地址](step-02-net-details/) | #3 Network Topology | 网络属性结构 + 配置/查询 API | 接口 MAC/IP、节点回环配齐，dump 与网段计算测试通过 |
+| 3 | [CLI 命令行](step-03-cli/) | #4 CLI | 交互式操作台（show/config） | `show topology` 输出整网，字符串注入测试全过 |
+| 4 | [数据包收发框架](step-04-packet-comm/) | #5 Packet Exchange Infra | `comm` 层（send_pkt_out / pkt_receive / send_pkt_flood + 异步 RX 环/泵） | 包沿链路到对端、泛洪计数正确，测试全过 |
+| 5 | Ethernet + ARP + MAC 转发 | #6 Layer 2 | `eth_hdr_t` 帧解析 + ARP 应答 + MAC 学习/转发表 | 局域网主机能查到我们的 MAC |
+| 6 | IPv4 + 路由安装 | #7 Layer 3 | `ip_hdr_t` + L3 路由表 | 按路由表跨网段转发正确 |
+| 7 | ping / traceroute（ICMP） | #8 Application | ICMP 回显 + 逐跳探测 | `ping` 我们实现的地址能通 |
+| 8 | UDP（课程外自延） | — | 数据报收发 | wireshark 抓包字段无异常 |
+| 9 | TCP（课程外自延） | — | 状态机 + 可靠传输 | 与 Linux 原生栈握手/挥手成功，netem 丢包下重传正确 |
+
+> 课程 PART A/B 止于 #8 ping/traceroute，**不含传输层**——Step 8/9 是
+> 课程之外的自延扩展；PART C（动态计算 L3 路由表， sequel 课程）
+> 可作为将来 Step 10 的候选（RIP/OSPF）。
+> **协议结构体从 Step 5 起逐层进场**：`eth_hdr_t`（5）→ `ip_hdr_t`（6）
+> → `icmp_hdr_t`（7）→ `udp_hdr_t`/`tcp_hdr_t`（8/9），
+> comm 层（Step 4）保持只认不透明字节串。
 
 Step 0 先补前置：协议栈里到处是图结构（路由、状态机、生成树、ARP、组播树），
 先把"图是什么、TCP/IP 里哪五张图"讲明白；

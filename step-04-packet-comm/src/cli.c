@@ -237,7 +237,7 @@ static int cmd_cfg_no_mac(graph_t *topo, FILE *out, int argc, char *argv[])
 /*
  * ping <node> <if> —— 从指定接口发一个测试包（comm 层验收面板）
  *
- * 这不是 ICMP ping（那是 Step 6 的事）：包里只有一串说明文字，
+ * 这不是 ICMP ping（那是 Step 7 的事）：包里只有一串说明文字，
  * 验收靠对端 pkt_receive 的日志——能看到"包真的到了对端"。
  * 收包日志先引进本命令的输出流（交互=stdout，测试=tmpfile），
  * 命令结束即恢复默认。
