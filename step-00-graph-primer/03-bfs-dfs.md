@@ -55,6 +55,16 @@ while (队列非空) {
 static void bfs(const al_graph_t *g, int start,
                 void (*visit)(int v, void *ctx), void *ctx)
 {
+    /* 两块堆内存的分工与配合：
+     *   visited —— calloc 开 n 字节，下标即顶点号（0..n-1），
+     *               记"谁已访问"；calloc 自动清 0 = 全体未访问，
+     *               省掉初始化循环。
+     *   queue   —— malloc 开 n 个 int，存"待访问"的顶点号，
+     *               先进先出（FIFO）：先到的邻居先被展开，
+     *               所以遍历是一层一层向外扩的。
+     * 配合方式：visited 回答"要不要进 queue"（没访问过才入队，
+     * 入队同时打标记），queue 回答"下一个看谁"。
+     * 容量能开 n 的依据：入队时才打标记 ⇒ 每个顶点最多入队一次。 */
     char *visited = calloc(g->n, 1);        /* 教学用字节数组；
                                                生产用位图（§3.3） */
     int  *queue   = malloc(g->n * sizeof *queue);
@@ -127,6 +137,19 @@ static void dfs_rec(const al_graph_t *g, int u, char *visited,
 static void dfs_iter(const al_graph_t *g, int start,
                      void (*visit)(int v, void *ctx), void *ctx)
 {
+    /* 两块堆内存的分工与配合（对照上面 BFS 看，结构一样、语义不同）：
+     *   visited —— calloc 开 n 字节，下标即顶点号，记"谁已访问"，
+     *               自动清 0 省初始化。角色与 BFS 完全相同。
+     *   stack   —— malloc 开 m+1 个 int，存"待访问"的顶点号，
+     *               后进先出（LIFO）：最后压入的邻居最先弹出，
+     *               所以遍历是沿一条边一路深钻；"回溯"不需要
+     *               任何代码——弹栈弹出的天然就是最近一个
+     *               没走完的岔路口。
+     * 配合方式：visited 回答"弹出来的还要不要处理"（已访问就丢弃），
+     * stack 回答"下一个看谁"。
+     * 容量必须开 m+1 的依据：压栈前只查不标（标记推迟到出栈时），
+     * 同一顶点可被多个邻居重复压栈，压栈总次数以边数 m 为上界——
+     * 这与 BFS"入队即标记、队列开 n 就够"形成对照。 */
     char *visited = calloc(g->n, 1);
     int  *stack   = malloc((g->m + 1) * sizeof *stack);
     int   top     = 0;
